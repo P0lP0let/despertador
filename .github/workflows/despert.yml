@@ -1,4 +1,4 @@
-# Despertador del bot d'entrenament.
+# Despertador del bot d'entrenament. (v2)
 # Render gratuït adorm el servidor als 15 minuts sense visites: aquest ping el manté despert.
 # Dos cops al mes (dies 1 i 15) deixa una marca al repositori, perquè GitHub
 # no desactivi la tasca per falta d'activitat (ho fa als 60 dies).
