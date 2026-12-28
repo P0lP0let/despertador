@@ -1,0 +1,44 @@
+# Despertador del bot d'entrenament.
+# Render gratuït adorm el servidor als 15 minuts sense visites: aquest ping el manté despert.
+# Dos cops al mes (dies 1 i 15) deixa una marca al repositori, perquè GitHub
+# no desactivi la tasca per falta d'activitat (ho fa als 60 dies).
+
+name: Despertador
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Desperta el bot
+        env:
+          BOT_URL: ${{ secrets.BOT_URL }}
+        run: |
+          codi=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 --retry 2 --retry-delay 10 \
+            -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
+            "$BOT_URL/" || true)
+          echo "Resposta del bot: $codi"
+          if [ "$codi" != "200" ]; then echo "::warning::El bot no ha respost bé ($codi)"; fi
+
+      - name: Marca d'activitat (dies 1 i 15)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dia=$(date -u +%d)
+          hora=$(date -u +%H%M)
+          if { [ "$dia" = "01" ] || [ "$dia" = "15" ]; } && [ "$hora" \< "0310" ] && [ "$hora" \> "0259" ]; then
+            git clone -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+            cd repo
+            date -u > ultima-activitat.txt
+            git add ultima-activitat.txt
+            git -c user.name=despertador -c user.email=despertador@users.noreply.github.com commit -qm "Marca d'activitat"
+            git push -q
+          fi
